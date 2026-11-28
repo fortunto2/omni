@@ -8,8 +8,13 @@ public struct Config: Codable, Sendable {
     public var releaseS: Double = 6          // quiet this long ends a phrase
     public var minPhraseS: Double = 1
     public var port: UInt16 = 9030
+    public var transcribe = true
+    public var language: String? = "ru"       // Parakeet v3 script hint ("ru", "en", ...); null = let the model decide
+    public var allowModelDownload = false      // off: only models already on the shelf are used, nothing goes out
 
-    enum CodingKeys: String, CodingKey { case notesDir, marginDb, releaseS, minPhraseS, port }
+    enum CodingKeys: String, CodingKey {
+        case notesDir, marginDb, releaseS, minPhraseS, port, transcribe, language, allowModelDownload
+    }
 
     public init() {}
 
@@ -21,6 +26,9 @@ public struct Config: Codable, Sendable {
         releaseS = try c.decodeIfPresent(Double.self, forKey: .releaseS) ?? def.releaseS
         minPhraseS = try c.decodeIfPresent(Double.self, forKey: .minPhraseS) ?? def.minPhraseS
         port = try c.decodeIfPresent(UInt16.self, forKey: .port) ?? def.port
+        transcribe = try c.decodeIfPresent(Bool.self, forKey: .transcribe) ?? def.transcribe
+        language = c.contains(.language) ? try c.decodeIfPresent(String.self, forKey: .language) : def.language
+        allowModelDownload = try c.decodeIfPresent(Bool.self, forKey: .allowModelDownload) ?? def.allowModelDownload
     }
 
     public static var url: URL {

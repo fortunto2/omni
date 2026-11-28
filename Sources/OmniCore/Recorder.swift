@@ -15,6 +15,9 @@ public struct Status: Codable, Equatable, Sendable {
     public var lostPackets = 0
     public var history: [Float] = []        // the last ~10 s of 100 ms peaks, 0..1, oldest first
     public var lastNote: String?
+    public var lastText: String?            // the newest transcript, and which note it belongs to
+    public var lastTextNote: String?
+    public var transcribing = 0             // notes waiting for text
     public var notesDir = ""
     public var error: String?
     public init() {}
@@ -65,6 +68,7 @@ public final class Recorder: @unchecked Sendable {
     private var peak: Float = 0
     private let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16000, channels: 1, interleaved: false)!
     private var blocks = 0
+    private var transcriber: Transcriber?
 
     public var onChange: (@Sendable (Status) -> Void)?
 
@@ -98,6 +102,29 @@ public final class Recorder: @unchecked Sendable {
             }
             l.onLost = { [weak self] n in self?.status.lostPackets += n }
             self.link = l
+        }
+        if config.transcribe { startTranscriber() }
+    }
+
+    private func startTranscriber() {
+        let t = Transcriber(dir: notesURL, language: config.language, allowDownload: config.allowModelDownload)
+        transcriber = t
+        let dir = notesURL
+        Task {
+            await t.setHandlers(done: { [weak self] stem, text, err in
+                self?.q.async {
+                    guard let self else { return }
+                    if let text {
+                        self.status.lastText = text
+                        self.status.lastTextNote = stem
+                    }
+                    if let err { self.status.error = err }
+                    self.publish()
+                }
+            }, queue: { [weak self] n in
+                self?.q.async { self?.status.transcribing = n; self?.publish() }
+            })
+            await t.enqueue(Transcriber.backlog(in: dir))
         }
     }
 
@@ -219,6 +246,7 @@ public final class Recorder: @unchecked Sendable {
                         device: status.device ?? "Omi", peaks: Note.thumbnail(peaks))
         try? Note.encoder.encode(note).write(to: notesURL.appendingPathComponent(stem + ".json"))
         status.lastNote = stem
+        if let t = transcriber { let s = stem; Task { await t.enqueue([s]) } }
     }
 
     private func publish() {
