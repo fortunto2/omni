@@ -30,3 +30,14 @@ final class NoiseFloorTests: XCTestCase {
         XCTAssertLessThan(f.db, -58)
     }
 }
+
+final class NoteSearchTests: XCTestCase {
+    func testEveryWordMustOccurIgnoringCase() {
+        var n = Note(stem: "a", start: Date(), durationS: 1, peakDb: -6, device: "Friend", peaks: [])
+        XCTAssertTrue(n.matches(""))
+        XCTAssertFalse(n.matches("milk"))                      // no transcript yet
+        n.text = "Купить молоко и хлеб"
+        XCTAssertTrue(n.matches("молоко купить"))
+        XCTAssertFalse(n.matches("молоко сыр"))
+    }
+}

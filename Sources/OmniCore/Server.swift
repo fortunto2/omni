@@ -2,7 +2,7 @@ import Foundation
 import Network
 
 /// The control harness: JSON over HTTP on 127.0.0.1 only. The CLI, the MCP server and curl all speak to it.
-///   GET  /status          GET  /notes?n=20
+///   GET  /status          GET  /notes?n=20&q=words
 ///   POST /arm?on=1|0      POST /record        POST /stop
 ///   POST /margin?db=10    POST /delete?stem=...
 public final class Server: @unchecked Sendable {
@@ -47,7 +47,8 @@ public final class Server: @unchecked Sendable {
             return (200, Self.encode(rec.snapshot()))
         case ("GET", "/notes"):
             let n = Int(arg["n"] ?? "") ?? 20
-            return (200, Self.encode(Array(rec.notes().prefix(n))))
+            let query = arg["q"] ?? ""
+            return (200, Self.encode(Array(rec.notes().filter { $0.matches(query) }.prefix(n))))
         case ("POST", "/arm"):
             rec.setArmed(arg["on"] != "0")
             return (200, Self.json(["armed": arg["on"] != "0"]))

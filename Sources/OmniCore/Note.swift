@@ -49,6 +49,14 @@ public struct Note: Codable, Identifiable, Equatable, Sendable {
             .sorted { $0.start > $1.start }
     }
 
+    /// Every word of `query` occurs in the transcript (case- and diacritic-insensitive). An empty query matches all.
+    public func matches(_ query: String) -> Bool {
+        let words = query.split(whereSeparator: \.isWhitespace)
+        guard !words.isEmpty else { return true }
+        guard let text else { return false }
+        return words.allSatisfy { text.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    }
+
     /// `n` peak values from blocks of samples (or of block peaks), normalised to the loudest.
     public static func thumbnail(_ samples: [Float], points n: Int = 120) -> [Float] {
         guard !samples.isEmpty, n > 0 else { return [] }
