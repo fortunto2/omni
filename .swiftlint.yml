@@ -1,0 +1,8 @@
+# DSP/MIDI code: single-letter locals (s, d, t, q) are the convention here; lines up to 130.
+excluded: [.build, build]
+identifier_name:
+  min_length: 1
+  excluded: [id]
+line_length: 130
+type_name:
+  min_length: 2
